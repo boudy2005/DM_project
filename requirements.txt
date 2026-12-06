@@ -1,0 +1,11 @@
+# Runtime (deployed web app) - versions pinned to the ones used for training so the saved
+# scikit-learn pipelines load identically (pickles are version-sensitive).
+streamlit==1.68.0
+pandas==3.0.6
+numpy==2.5.1
+scikit-learn==1.9.1
+scipy==1.18.1
+joblib==1.6.0
+plotly==7.2.0
+anthropic==2.17.0
+python-dotenv==1.2.4

@@ -1,0 +1,35 @@
+attribute,kind,dtype,values,n_unique,missing,description
+school,binary,str,"GP, MS",2,0,"School (GP = Gabriel Pereira, MS = Mousinho da Silveira)"
+sex,binary,str,"F, M",2,0,Student's sex
+age,numeric (ordinal/count),int64,15 - 22,8,0,Age in years
+address,binary,str,"R, U",2,0,"Home address type (U = urban, R = rural)"
+famsize,binary,str,"GT3, LE3",2,0,"Family size (LE3 = 3 or fewer, GT3 = more than 3)"
+Pstatus,binary,str,"A, T",2,0,"Parents' cohabitation (T = together, A = apart)"
+Medu,numeric (ordinal/count),int64,0 - 4,5,0,"Mother's education (0 none, 1 primary, 2 5th-9th grade, 3 secondary, 4 higher)"
+Fedu,numeric (ordinal/count),int64,0 - 4,5,0,Father's education (same scale as Medu)
+Mjob,nominal,str,"at_home, health, other, services, teacher",5,0,Mother's job
+Fjob,nominal,str,"at_home, health, other, services, teacher",5,0,Father's job
+reason,nominal,str,"course, home, other, reputation",4,0,Reason for choosing this school
+guardian,nominal,str,"father, mother, other",3,0,Student's guardian
+traveltime,numeric (ordinal/count),int64,1 - 4,4,0,"Home-to-school travel time (1 <15 min, 2 15-30 min, 3 30-60 min, 4 >1 hour)"
+studytime,numeric (ordinal/count),int64,1 - 4,4,0,"Weekly study time (1 <2 h, 2 2-5 h, 3 5-10 h, 4 >10 h)"
+failures,numeric (ordinal/count),int64,0 - 3,4,0,Number of past class failures (3 means 3 or more)
+schoolsup,binary,str,"no, yes",2,0,Extra educational support from school
+famsup,binary,str,"no, yes",2,0,Family educational support
+paid,binary,str,"no, yes",2,0,Extra paid classes in the course subject
+activities,binary,str,"no, yes",2,0,Extra-curricular activities
+nursery,binary,str,"no, yes",2,0,Attended nursery school
+higher,binary,str,"no, yes",2,0,Wants to take higher education
+internet,binary,str,"no, yes",2,0,Internet access at home
+romantic,binary,str,"no, yes",2,0,In a romantic relationship
+famrel,numeric (ordinal/count),int64,1 - 5,5,0,Quality of family relationships (1 very bad to 5 excellent)
+freetime,numeric (ordinal/count),int64,1 - 5,5,0,Free time after school (1 very low to 5 very high)
+goout,numeric (ordinal/count),int64,1 - 5,5,0,Going out with friends (1 very low to 5 very high)
+Dalc,numeric (ordinal/count),int64,1 - 5,5,0,Workday alcohol consumption (1 very low to 5 very high)
+Walc,numeric (ordinal/count),int64,1 - 5,5,0,Weekend alcohol consumption (1 very low to 5 very high)
+health,numeric (ordinal/count),int64,1 - 5,5,0,Current health status (1 very bad to 5 very good)
+absences,numeric (ordinal/count),int64,0 - 75,35,0,Number of school absences
+G1,numeric (ordinal/count),int64,0 - 19,18,0,First period grade (0-20)
+G2,numeric (ordinal/count),int64,0 - 19,17,0,Second period grade (0-20)
+G3,numeric (ordinal/count),int64,0 - 20,19,0,Final grade (0-20) - regression target
+subject,binary,str,"Math, Portuguese",2,0,Course subject

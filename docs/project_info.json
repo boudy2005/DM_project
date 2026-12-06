@@ -1,0 +1,13 @@
+{
+  "deployment_url": "https://<your-app-name>.streamlit.app  (fill in after deploying)",
+  "repo_url": "https://github.com/<your-account>/<your-repo>  (fill in after pushing)",
+  "instructor": "",
+  "team": [
+    {"name": "Member 1", "id": ""},
+    {"name": "Member 2", "id": ""},
+    {"name": "Member 3", "id": ""},
+    {"name": "Member 4", "id": ""},
+    {"name": "Member 5", "id": ""},
+    {"name": "Member 6", "id": ""}
+  ]
+}
