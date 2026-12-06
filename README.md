@@ -8,7 +8,8 @@ behaviour groups**, explains every prediction, and is deployed as an interactive
 
 | | |
 |---|---|
-| 🌐 **Live app** | `https://<your-app-name>.streamlit.app` *(fill in after deploying – see [Deployment](#deployment))* |
+| 🌐 **Live app** | [student-risk-aie323.streamlit.app](https://student-risk-aie323.streamlit.app/) |
+| 💻 **Code** | [github.com/boudy2005/DM_project](https://github.com/boudy2005/DM_project) |
 | 📄 **Report** | [`reports/Project_Report.pdf`](reports/Project_Report.pdf) |
 | 📊 **Slides** | [`reports/Project_Presentation.pptx`](reports/Project_Presentation.pptx) |
 | 📓 **Notebooks** | [`notebooks/`](notebooks/) (executed, with outputs) |

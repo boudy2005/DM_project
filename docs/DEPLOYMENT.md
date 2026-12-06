@@ -3,11 +3,11 @@
 ## Streamlit Community Cloud (recommended, free)
 1. Create a **public** GitHub repository and push this project:
    ```bash
-   git remote add origin https://github.com/<account>/<repo>.git
+   git remote add origin https://github.com/boudy2005/DM_project.git
    git push -u origin main
    ```
 2. Open <https://share.streamlit.io>, sign in with GitHub, then **Create app → Deploy a public app from GitHub**.
-3. Repository `<account>/<repo>`, branch `main`, main file path **`streamlit_app.py`**.
+3. Repository `boudy2005/DM_project`, branch `main`, main file path **`streamlit_app.py`**.
 4. **Advanced settings → Python version: 3.12.** The pinned versions in `requirements.txt` must match the ones used
    for training, because scikit-learn pipelines are pickled.
 5. *(Optional)* **Advanced settings → Secrets**:
