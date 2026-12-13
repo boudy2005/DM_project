@@ -1140,18 +1140,18 @@
       {
         "variant": "Filter: SelectKBest MI (k=10)",
         "n_features": 10,
-        "macro_f1": 0.48500849021265824,
-        "macro_f1_std": 0.05914436071710589,
-        "balanced_acc": 0.5142250671455191,
-        "high_risk_recall": 0.5321321321321322
+        "macro_f1": 0.4931576058856117,
+        "macro_f1_std": 0.03565514111662872,
+        "balanced_acc": 0.5154378748985511,
+        "high_risk_recall": 0.521921921921922
       },
       {
         "variant": "Filter: SelectKBest MI (k=20)",
         "n_features": 20,
-        "macro_f1": 0.5377541735172355,
-        "macro_f1_std": 0.03943852161207085,
-        "balanced_acc": 0.556221535843709,
-        "high_risk_recall": 0.5268768768768768
+        "macro_f1": 0.5227754826317532,
+        "macro_f1_std": 0.029187570775060116,
+        "balanced_acc": 0.5434709287323689,
+        "high_risk_recall": 0.5705705705705706
       },
       {
         "variant": "Wrapper: RFE-LogReg (k=15)",
@@ -1204,15 +1204,15 @@
       0.09359266374996561
     ],
     "names": {
-      "0": "Disengaged (no higher-ed plans, past failures)",
-      "3": "School-supported learners",
-      "2": "Social / high-alcohol",
-      "1": "Focused mainstream"
+      "0": "No higher-ed plans",
+      "3": "Receiving school support",
+      "2": "Higher social and alcohol use",
+      "1": "Lower alcohol use"
     },
     "profiles": [
       {
         "cluster": 0,
-        "name": "Disengaged (no higher-ed plans, past failures)",
+        "name": "No higher-ed plans",
         "description": "less higher-education plans, more past failures, less study time",
         "size": 89,
         "mean_G3": 8.348314606741573,
@@ -1239,7 +1239,7 @@
       },
       {
         "cluster": 1,
-        "name": "Focused mainstream",
+        "name": "Lower alcohol use",
         "description": "less weekend alcohol, less workday alcohol, less school support",
         "size": 596,
         "mean_G3": 12.21979865771812,
@@ -1266,7 +1266,7 @@
       },
       {
         "cluster": 2,
-        "name": "Social / high-alcohol",
+        "name": "Higher social and alcohol use",
         "description": "more weekend alcohol, more workday alcohol, more going out",
         "size": 249,
         "mean_G3": 10.670682730923694,
@@ -1293,7 +1293,7 @@
       },
       {
         "cluster": 3,
-        "name": "School-supported learners",
+        "name": "Receiving school support",
         "description": "more school support, less weekend alcohol, more higher-education plans",
         "size": 110,
         "mean_G3": 10.527272727272727,

@@ -1,13 +1,39 @@
 {
+  "course": {
+    "code": "AIE323",
+    "name": "Data Mining",
+    "project": "Topic 3: Student Academic Performance and Risk Analysis",
+    "semester": "Fall 2026",
+    "university": "Alamein International University",
+    "faculty": "Faculty of Computer Science and Engineering"
+  },
+  "instructor": "[Instructor name]",
   "deployment_url": "https://student-risk-aie323.streamlit.app",
   "repo_url": "https://github.com/boudy2005/DM_project",
-  "instructor": "",
   "team": [
-    {"name": "Member 1", "id": ""},
-    {"name": "Member 2", "id": ""},
-    {"name": "Member 3", "id": ""},
-    {"name": "Member 4", "id": ""},
-    {"name": "Member 5", "id": ""},
-    {"name": "Member 6", "id": ""}
+    {
+      "name": "Mohamed Mostafa Awad Bekhit",
+      "id": "[Student ID]"
+    },
+    {
+      "name": "Mostafa Mohamed Ahmed Barakat",
+      "id": "[Student ID]"
+    },
+    {
+      "name": "Khaled Mohamed Hamdy Elroumy",
+      "id": "[Student ID]"
+    },
+    {
+      "name": "Abdelrahman Mahmoud Hassan",
+      "id": "[Student ID]"
+    },
+    {
+      "name": "Abdelrahman Mahmoud Gamal",
+      "id": "[Student ID]"
+    },
+    {
+      "name": "Bassem Ayman Elmaleh",
+      "id": "[Student ID]"
+    }
   ]
 }

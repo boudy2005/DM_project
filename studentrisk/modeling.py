@@ -1,6 +1,8 @@
 """Model zoo, group-aware cross-validation, tuning and evaluation helpers."""
 from __future__ import annotations
 
+from functools import partial
+
 import time
 
 import numpy as np
@@ -19,6 +21,7 @@ from sklearn.feature_selection import RFE, SelectFromModel, SelectKBest, mutual_
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import (
     accuracy_score,
+    average_precision_score,
     balanced_accuracy_score,
     confusion_matrix,
     f1_score,
@@ -36,6 +39,16 @@ from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 
 from . import config as C
+
+
+def high_risk_average_precision(predictions: pd.DataFrame) -> tuple[float, float]:
+    """Average precision (PR-AUC) for High risk against the rest, from saved predictions.
+
+    Also returns the share of High records, which is the score of a random ranking.
+    Every place that reports PR-AUC (app, report, notebook) calls this function.
+    """
+    actual = predictions["risk_level"].eq("High")
+    return float(average_precision_score(actual, predictions["p_High"])), float(actual.mean())
 from .features import build_preprocessor
 
 RS = C.RANDOM_STATE
@@ -45,7 +58,7 @@ RS = C.RANDOM_STATE
 # ---------------------------------------------------------------------------
 
 def classifiers() -> dict:
-    """Baseline + 5 classifiers of different families (linear, tree, ensemble,
+    """Baseline + 6 classifiers of different families (linear, tree, ensemble,
     kernel, instance-based). class_weight='balanced' counters the minority
     High-risk class where the estimator supports it."""
     return {
@@ -252,8 +265,8 @@ def feature_selection_experiment(train: pd.DataFrame, mode: str, base_model) -> 
     variants = {
         "All features (no engineering)": (None, False),
         "All features + engineered": (None, True),
-        "Filter: SelectKBest MI (k=10)": (SelectKBest(mutual_info_classif, k=10), True),
-        "Filter: SelectKBest MI (k=20)": (SelectKBest(mutual_info_classif, k=20), True),
+        "Filter: SelectKBest MI (k=10)": (SelectKBest(partial(mutual_info_classif, random_state=RS), k=10), True),
+        "Filter: SelectKBest MI (k=20)": (SelectKBest(partial(mutual_info_classif, random_state=RS), k=20), True),
         "Wrapper: RFE-LogReg (k=15)": (RFE(lr, n_features_to_select=15, step=3), True),
         "Embedded: ExtraTrees importance (median)": (
             SelectFromModel(ExtraTreesClassifier(n_estimators=300, random_state=RS), threshold="median"), True),

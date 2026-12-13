@@ -34,7 +34,12 @@ def build_checks() -> list[dict]:
     worst = profiles.sort_values("high_risk_rate", ascending=False).iloc[0]
     rho = round(df.absences.corr(df.G3, method="spearman"), 3)
     higher = df.groupby("higher").G3.mean().round(2)
+    twice = df[df.failures.eq(2)]
     return [
+        {"question": "How many students with exactly two past failures are high risk?",
+         "expected": {"exactly two failures": f"{len(twice)} records",
+                      "of them high risk": f"{(twice.G3 < 10).sum()} of them"},
+         "how": "raw_df[failures == 2], then count G3 below 10"},
         {"question": "How many students are in the dataset and how many are high risk?",
          "expected": {"records": str(len(df)), "High-risk count": str(high),
                       "High-risk share": f"{100 * high / len(df):.1f}%"},

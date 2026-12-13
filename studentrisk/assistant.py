@@ -102,7 +102,7 @@ class Toolbox:
         risk = d["risk_level"].value_counts().reindex(C.RISK_LABELS)
         return {
             "rows": len(d),
-            "unique_students": int(d["student_id"].nunique()),
+            "profile_keys": int(d["student_id"].nunique()),
             "rows_by_subject": d["subject"].value_counts().to_dict(),
             "schools": d["school"].value_counts().to_dict(),
             "n_attributes": len(C.FEATURES_EARLY) - 1 + 3,
@@ -165,7 +165,7 @@ class Toolbox:
             "regressor_test": {k: round(r[k], 3) for k in ("rmse", "mae", "r2", "within_2_points")},
             "baseline_regressor_test_rmse": round(m["baseline_regressor_test"]["rmse"], 3),
             "test_set_size": self.svc.metrics["n_test"],
-            "evaluation": "held-out 20% test set, split by student so nobody appears in both train and test",
+            "evaluation": "held-out 20% test set, grouped by reconstructed profile key with zero key overlap",
         }
 
     # -- 5
@@ -330,6 +330,19 @@ class GroundedEngine:
             return Answer(f"I could not answer that from the project data: {e}", calls)
 
     def _route(self, q: str, cols: list[str], calls: list) -> Answer:
+        filters, leftover = self._parse_conditions(q)
+        # Conditions that only the counting route can apply.
+        narrowing = [k for k in filters if k not in ("risk_level", "passed")]
+
+        def cannot_narrow(allowed: tuple = ()) -> Answer | None:
+            extra = [k for k in narrowing if k not in allowed]
+            if not extra:
+                return None
+            what = ", ".join(f"{k} {filters[k]}" for k in extra)
+            return Answer(f"I can count records for ({what}), but I cannot apply that restriction to this kind of "
+                          "question, so I will not show whole-dataset figures as if they were filtered. "
+                          "Try a \"How many ...\" question instead.", calls)
+
         # --- risk definition
         if re.search(r"threshold|how (is|are) (the )?risk|define|definition|categor", q) and "risk" in q:
             r = self._run(calls, "risk_thresholds")
@@ -340,6 +353,8 @@ class GroundedEngine:
 
         # --- model performance
         if re.search(r"best model|which model|accura|f1|precision|recall|rmse|r2|r\^2|auc|how (good|well|accurate)|performance of the model|model perform|evaluat", q):
+            if refusal := cannot_narrow():
+                return refusal
             modes = ["early", "midyear"] if not re.search(r"\bg1\b|\bg2\b|mid-?year|early", q) else [self._mode(q)]
             parts, rows = [], []
             for mode in modes:
@@ -358,6 +373,8 @@ class GroundedEngine:
 
         # --- feature importance
         if re.search(r"important|importance|factor|driver|influenc|predictor|matter|affect", q) and not re.search(r"cluster|group", q):
+            if refusal := cannot_narrow():
+                return refusal
             mode = self._mode(q)
             task = "regression" if re.search(r"regress|grade prediction|predicted grade", q) else "classification"
             r = self._run(calls, "feature_importance", mode=mode, task=task, top_n=8)
@@ -369,6 +386,8 @@ class GroundedEngine:
 
         # --- clusters
         if re.search(r"cluster|segment|persona|behaviou?r group|student group|groups of students|groups", q) and not re.search(r"\bby\b", q):
+            if refusal := cannot_narrow():
+                return refusal
             r = self._run(calls, "cluster_summary")
             cl = pd.DataFrame(r["clusters"])
             worst = cl.sort_values("high_risk_rate", ascending=False).iloc[0]
@@ -383,6 +402,8 @@ class GroundedEngine:
 
         # --- correlation
         if re.search(r"correlat|relationship between|associated|association", q):
+            if refusal := cannot_narrow():
+                return refusal
             feats = [c for c in cols if c not in ("cluster_name", "G3")]
             target = "G3"
             if not feats:
@@ -397,7 +418,9 @@ class GroundedEngine:
 
         # --- what-if / prediction for a described student
         changes = self._parse_changes(q)
-        if changes and re.search(r"predict|what if|what happens|would|if a student|student with|risk for", q):
+        if changes and not re.search(r"how many|number of|proportion|percentage", q) and re.search(r"predict|what if|what happens|would|if a student|student with|risk for", q):
+            if refusal := cannot_narrow(tuple(changes)):
+                return refusal
             mode = "midyear" if any(k in ("G1", "G2") for k in changes) else self._mode(q)
             r = self._run(calls, "predict_scenario", changes=changes, mode=mode)
             a, b = r["typical_student"], r["with_changes"]
@@ -409,21 +432,22 @@ class GroundedEngine:
                 "This shows how the model's estimate responds; it does not prove the change would cause it.", calls)
 
         # --- filtered counts ("how many students with past failures are high risk?")
-        filters = self._parse_filters(q)
-        comparative = re.search(r"better|worse|compare|comparison|differ|versus|\bvs\b|\bthan\b|\bby\b", q)
+        comparative = re.search(r"better|worse|compare|comparison|differ|versus|\bvs\b|\bby\b", q)
         only_risk_overall = set(filters) == {"risk_level"} and re.search(r"dataset|data set|in total|overall|altogether", q)
         if filters and not comparative and not only_risk_overall and re.search(r"how many|number of|percent|proportion|share|rate|average|mean|what grade|grades? of", q):
-            return self._filter_answer(calls, filters)
+            return self._refuse(leftover, calls) if leftover else self._filter_answer(calls, filters)
 
         # --- dataset overview / counts
         if re.search(r"how many|number of|dataset|data set|overview|summar|describe|size|records|rows|pass rate|failing|fail rate|percent|proportion|share", q) and not self._group_col(cols, q):
+            if leftover and not comparative:
+                return self._refuse(leftover, calls)
             if filters and not only_risk_overall and not comparative:
                 return self._filter_answer(calls, filters)
             r = self._run(calls, "dataset_overview")
             rs = r["risk_share"]
             return Answer(
                 f"The dataset has **{r['rows']} records** ({', '.join(f'{k}: {v}' for k, v in r['rows_by_subject'].items())}) "
-                f"from **{r['unique_students']} distinct students** in two schools. Mean final grade G3 = **{r['mean_final_grade_G3']}**/20, "
+                f"from **{r['profile_keys']} reconstructed profile keys** (not verified student IDs) in two schools. Mean final grade G3 = **{r['mean_final_grade_G3']}**/20, "
                 f"pass rate (G3 >= 10) = **{_pct(r['pass_rate'])}**. Risk levels: High {r['risk_counts']['High']} ({_pct(rs['High'])}), "
                 f"Medium {r['risk_counts']['Medium']} ({_pct(rs['Medium'])}), Low {r['risk_counts']['Low']} ({_pct(rs['Low'])}). "
                 f"{r['students_with_G3_zero']} records have G3 = 0.", calls)
@@ -433,6 +457,11 @@ class GroundedEngine:
         if gcol:
             subject = "Math" if re.search(r"\bin math|for math|math students", q) and gcol != "subject" else \
                 "Portuguese" if re.search(r"in portuguese|for portuguese|portuguese students", q) and gcol != "subject" else None
+            if refusal := cannot_narrow((gcol, "subject")):
+                return refusal
+            if re.search(r"(?:average|mean) (?:age|absences|study ?time|failures)\b", q) and not re.search(r"grade|g3|mark|score|\bby\b", q):
+                return Answer(f"I report final grades grouped by an attribute, not the average of **{gcol}** itself. "
+                              f"Try *average final grade by {gcol}*.", calls)
             r = self._run(calls, "group_statistics", group_by=gcol, subject=subject)
             t = pd.DataFrame(r["table"])
             hi = t.sort_values("mean_G3", ascending=False).iloc[0]
@@ -476,53 +505,177 @@ class GroundedEngine:
         return changes
 
     @staticmethod
-    def _parse_filters(q: str) -> dict:
-        f = {}
-        pats = [
-            (r"(?:no|without|zero|0) (?:past |previous )?failures?", ("failures", "0")),
-            (r"(?:with|have|had|at least one|any) (?:past |previous )?failures?", ("failures", ">=1")),
-            (r"(?:don't|do not|doesn't|does not|not) want (?:to (?:take|pursue|go to) )?higher", ("higher", "no")),
-            (r"(?:want|wants|plan|plans) (?:to (?:take|pursue|go to) )?higher", ("higher", "yes")),
-            (r"(?:without|no) internet", ("internet", "no")),
-            (r"with internet", ("internet", "yes")),
-            (r"(?:without|no) (?:extra )?school support", ("schoolsup", "no")),
-            (r"with (?:extra )?school support|receive school support", ("schoolsup", "yes")),
-            (r"more than (\d+) absences", ("absences", ">{0}")),
-            (r"(?:at least|over) (\d+) absences", ("absences", ">={0}")),
-            (r"high[- ]risk", ("risk_level", "High")),
-            (r"low[- ]risk", ("risk_level", "Low")),
-            (r"medium[- ]risk", ("risk_level", "Medium")),
-            (r"\bfail(?:ed|ing)? (?:the year|the course|students)|\bfailed\b", ("passed", "0")),
-            (r"in math|math students", ("subject", "Math")),
-            (r"in portuguese|portuguese students", ("subject", "Portuguese")),
-        ]
-        for pat, (col, val) in pats:
-            m = re.search(pat, q)
-            if m and col not in f:
-                f[col] = val.format(*m.groups()) if m.groups() else val
-        return f
+    def _parse_conditions(q: str) -> tuple[dict, list[str]]:
+        """Return (filters, leftover words).
+
+        Every recognised phrase is cut out of the question. Whatever is left and
+        is not a neutral word was not understood, and the caller must not answer
+        a count as if that word had never been there.
+        """
+        f: dict[str, str] = {}
+        text = " " + q.replace("\u2019", "'") + " "
+
+        def take(pattern: str, column: str | None = None, value: str | None = None) -> None:
+            nonlocal text
+            if column is not None and column in f:
+                return
+            m = re.search(pattern, text)
+            if not m:
+                return
+            if column is not None:
+                f[column] = value
+            text = text[:m.start()] + " " + text[m.end():]
+
+        # "pass rate" / "failure rate" name a statistic, they are not a condition.
+        take(r"\b(?:pass|passing|fail|failing|failure) rates?\b")
+
+        words = {"zero": "0", "no": "0", "one": "1", "two": "2", "three": "3"}
+        operators = {"exactly": "", "equal to": "", "equals": "", "is": "", "of": "", "=": "", "==": "",
+                     "aged": "", "age": "", "at least": ">=", "at most": "<=", "more than": ">", "over": ">",
+                     "above": ">", "older than": ">", "less than": "<", "fewer than": "<", "under": "<",
+                     "below": "<", "younger than": "<"}
+        op = (r"(at least|at most|exactly|equal to|equals|is|of|more than|fewer than|less than|older than|"
+              r"younger than|over|under|above|below|>=|<=|==|=|>|<)?")
+        number = r"(zero|one|two|three|no|\d+)\b"
+        numeric = [("failures", r"(?:(?:past|previous) )?(?:class )?failures?"),
+                   ("absences", r"absences?"),
+                   ("studytime", r"(?:study ?time)"),
+                   ("age", r"(?:years? old|age)")]
+        for column, noun in numeric:
+            more = re.search(r"\b" + number + r" or more " + noun + r"\b", text)
+            prefix = re.search(r"(?<![a-z])" + op + r"\s*\b" + number + r"\s+" + noun + r"\b", text)
+            suffix = re.search(r"\b" + noun + r"\s*" + op + r"\s*" + number, text)
+            match = more or prefix or suffix
+            if match:
+                if match is more:
+                    sign, val = ">=", words.get(match.group(1), match.group(1))
+                else:
+                    sign, val = match.groups()
+                    sign = operators.get(sign, sign or "")
+                    val = words.get(val, val)
+                if int(val) > C.SCHEMA[column]["max"]:
+                    raise ValueError(f"{column} is coded from {C.SCHEMA[column]['min']} to {C.SCHEMA[column]['max']}.")
+                f[column] = sign + val
+                text = text[:match.start()] + " " + text[match.end():]
+            elif column in ("failures", "absences") and re.search(
+                    r"\b" + noun + r"\s*(?:=|is\b|>|<)|\b(?:exactly|\d+) (?:past |previous )?" + noun, text):
+                raise ValueError(f"Please specify one whole number, for example {column} = 2.")
+        for sign, words_ in ((">", "older than"), ("<", "younger than"), ("", "aged")):
+            m = re.search(r"\b" + words_ + r" (\d+)\b", text)
+            if m and "age" not in f:
+                f["age"] = sign + m.group(1)
+                text = text[:m.start()] + " " + text[m.end():]
+
+        neg = r"(?:don't|do not|doesn't|does not|didn't|did not|haven't|have not|aren't|are not|isn't|is not|not|without|no|never)"
+        has = r"(?:with|have|has|had|having|get|gets|receive|receives|take|takes|attend|attends|do|does|join)"
+        past = r"(?:past |previous )?(?:class )?failures?"
+        take(r"\b(?:no|without|zero) " + past + r"\b", "failures", "0")
+        take(r"\b(?:never|not|haven't) failed (?:a |any )?class(?:es)?(?: before)?\b", "failures", "0")
+        take(r"\b(?:with|have|had|at least one|any) " + past + r"\b", "failures", ">=1")
+
+        for level in ("High", "Medium", "Low"):
+            word = level.lower()
+            take(r"\b(?:not|non|aren't|isn't)[- ](?:at |a |in )?" + word + r"[- ]risk\b", "risk_level", "!=" + level)
+            take(r"\b" + word + r"[- ]risk\b", "risk_level", level)
+
+        higher = r"(?:higher(?: education)?|university|college)(?: plans)?"
+        verb = r"(?:(?:want|wants|wanting|plan|plans|planning) )?(?:(?:to (?:take|pursue|go to|attend)|on) )?(?:a )?"
+        take(r"\b" + neg + r" " + verb + higher + r"\b", "higher", "no")
+        take(r"\b(?:want|wants|wanting|plan|plans|planning) (?:(?:to (?:take|pursue|go to|attend)|on) )?" + higher + r"\b",
+             "higher", "yes")
+        take(r"\bwith higher(?: education)? plans\b", "higher", "yes")
+
+        yes_no = [("internet", r"(?:home )?internet(?: access)?(?: at home)?"),
+                  ("schoolsup", r"(?:extra )?(?:school|educational) support"),
+                  ("famsup", r"(?:family|parental) (?:educational )?support"),
+                  ("paid", r"(?:extra )?(?:paid (?:extra )?classes|tutoring|private lessons)"),
+                  ("activities", r"(?:(?:extra[- ]?curricular) )?activities")]
+        for column, noun in yes_no:
+            take(r"\b" + neg + r" (?:" + has + r" )?(?:an? |any )?" + noun + r"\b", column, "no")
+            take(r"\b" + has + r" (?:an? )?" + noun + r"\b", column, "yes")
+        take(r"\b" + neg + r" (?:attend(?:ed)? )?nursery(?: school)?\b", "nursery", "no")
+        take(r"\b(?:attend(?:ed)?|went to) nursery(?: school)?\b", "nursery", "yes")
+        take(r"\b(?:not|aren't|are not|isn't|without) (?:in )?(?:a )?(?:romantic )?(?:relationship|dating)\b", "romantic", "no")
+        take(r"\bsingle\b", "romantic", "no")
+        take(r"\bromantic(?= (?:students|pupils|records))", "romantic", "yes")
+        take(r"\b(?:in a (?:romantic )?relationship|dating|with a (?:boyfriend|girlfriend))\b", "romantic", "yes")
+
+        fail_obj = r"(?: (?:the )?(?:year|course|class|exam))?"
+        take(r"\b(?:did not|didn't|do not|don't|not|never) fail(?:ed|ing)?" + fail_obj + r"\b", "passed", "1")
+        take(r"\b(?:did not|didn't|do not|don't|not|never) pass(?:ed|ing)?" + fail_obj + r"\b", "passed", "0")
+        take(r"\bfail(?:ed|ing|s)?" + fail_obj + r"\b", "passed", "0")
+        take(r"\bpass(?:ed|ing|es)?" + fail_obj + r"\b", "passed", "1")
+
+        take(r"\b(?:female|females|girl|girls|women)\b", "sex", "F")
+        take(r"\b(?:male|males|boy|boys|men)\b", "sex", "M")
+        take(r"\b(?:gp|gabriel pereira)\b", "school", "GP")
+        take(r"\b(?:ms|mousinho(?: da silveira)?)\b", "school", "MS")
+        take(r"\burban(?: areas?)?\b", "address", "U")
+        take(r"\brural(?: areas?)?\b", "address", "R")
+        take(r"\bmath(?:s|ematics)?\b", "subject", "Math")
+        take(r"\bportuguese\b", "subject", "Portuguese")
+
+        neutral = set(
+            "how many much number numbers count total students student pupils pupil learners records record people "
+            "are is was were be been am do does did have has had having with who whom that which whose and a an the "
+            "in at on for from to of their them they there what what's whats percentage percent proportion share "
+            "fraction rate average mean median grade grades g3 final mark marks score scores risk school schools "
+            "course courses class classes dataset data set overall altogether all both get gets got receive here "
+            "this these those its it's it project tell show give me us can could you please i we our overview "
+            "summary summarise summarize describe size rows about currently year also live lives living home "
+            "high low medium pass passing fail failing levels level".split())
+        if "risk_level" in f or "passed" in f:
+            neutral -= {"high", "low", "medium", "pass", "passing", "fail", "failing"}
+        leftover = [w for w in re.findall(r"[a-z0-9_']+", text) if w not in neutral]
+        return f, leftover
+
+    @staticmethod
+    def _refuse(words: list[str], calls: list) -> Answer:
+        shown = " ".join(words)
+        return Answer(
+            f"I could not turn **\"{shown}\"** into a condition I can check on this data, so I will not guess a number.\n\n"
+            "I can filter by sex, school, subject, urban/rural, risk level, pass/fail, past failures, absences, "
+            "age, study time, internet, school or family support, paid classes, activities, nursery, relationship "
+            "and higher-education plans. For example: *How many female students are high risk?*", calls)
 
     def _filter_answer(self, calls, filters: dict) -> Answer:
-        target_risk = filters.get("risk_level")
-        if target_risk and len(filters) > 1:
-            # "How many <group> are High risk?" -> describe the group, then the risk share inside it
-            rest = {k: v for k, v in filters.items() if k != "risk_level"}
-            g = self._run(calls, "filter_students", conditions=rest)
+        outcome = {k: v for k, v in filters.items() if k in ("risk_level", "passed")}
+        group = {k: v for k, v in filters.items() if k not in outcome}
+
+        def label() -> str:
+            parts = []
+            if "risk_level" in outcome:
+                v = outcome["risk_level"]
+                parts.append(f"not {v[2:]} risk" if v.startswith("!=") else f"{v} risk")
+            if "passed" in outcome:
+                parts.append("passing" if outcome["passed"] == "1" else "failing (G3 below 10)")
+            return " and ".join(parts)
+
+        def describe(applied: dict) -> str:
+            return ", ".join(f"{k} {v}" for k, v in applied.items())
+
+        if outcome and group:
+            g = self._run(calls, "filter_students", conditions=group)
             r = self._run(calls, "filter_students", conditions=filters)
-            cond = ", ".join(f"{k} {v}" for k, v in g["conditions"].items())
             if g["students"] == 0:
-                return Answer(f"No records match ({cond}).", calls)
-            share = r["students"] / g["students"]
+                return Answer(f"No records match ({describe(g['conditions'])}).", calls)
+            tail = ""
+            if outcome == {"risk_level": "High"}:
+                tail = f", compared with {_pct(g['overall_high_risk_rate'])} High risk overall"
             return Answer(
-                f"**{g['students']} records** match ({cond}); **{r['students']}** of them are **{target_risk} risk** "
-                f"({_pct(share)}), compared with {_pct(g['overall_high_risk_rate']) if target_risk == 'High' else 'n/a'} "
-                f"High risk overall. The group's mean G3 is {g['mean_G3']} (overall {g['overall_mean_G3']}).", calls)
+                f"**{g['students']} records** match ({describe(g['conditions'])}); **{r['students']}** of them are "
+                f"**{label()}** ({_pct(r['students'] / g['students'])}){tail}. "
+                f"The group's mean G3 is {g['mean_G3']} (overall {g['overall_mean_G3']}).", calls)
         r = self._run(calls, "filter_students", conditions=filters)
-        cond = ", ".join(f"{k} {v}" for k, v in r["conditions"].items())
         if r["students"] == 0:
-            return Answer(f"No records match ({cond}).", calls)
+            return Answer(f"No records match ({describe(r['conditions'])}).", calls)
+        if outcome:
+            total = len(self.tb.df)
+            return Answer(
+                f"**{r['students']} of {total} records** ({_pct(r['students'] / total)}) are **{label()}**. "
+                f"Their mean G3 is {r['mean_G3']} (overall {r['overall_mean_G3']}).", calls)
         return Answer(
-            f"**{r['students']} records** match ({cond}), {_pct(r['share_of_dataset'])} of the data. "
+            f"**{r['students']} records** match ({describe(r['conditions'])}), {_pct(r['share_of_dataset'])} of the data. "
             f"Their mean G3 is **{r['mean_G3']}** (overall {r['overall_mean_G3']}), pass rate {_pct(r['pass_rate'])}, "
             f"High-risk rate **{_pct(r['high_risk_rate'])}** (overall {_pct(r['overall_high_risk_rate'])}).", calls)
 

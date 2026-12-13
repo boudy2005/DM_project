@@ -29,13 +29,14 @@ md("""
   * *Claude engine* (when `ANTHROPIC_API_KEY` is set): Claude (`claude-opus-5-5`) chooses which tools to call through
     the Anthropic tool-use API. The system prompt forbids stating any number that does not come from a tool result.
     If the API fails, the app falls back to the grounded engine.
-* **No invention:** out-of-scope questions get a help message instead of a made-up answer, and every answer lists the
+* **Scope:** the default router supports specific question patterns. Inspect the filters in Evidence, and every answer lists the
   tool calls and raw results used ("Evidence" in the app).
 """),
 md("### A.1 Three (+) demonstration questions with their answers"),
 code("""
 for q in ["How many students are in the dataset and how many are high risk?",
           "How many students with past failures are high risk?",
+          "How many students with exactly two past failures are high risk?",
           "Which model performed best?",
           "Describe the student clusters",
           "What would the model predict for a student with failures 2 and higher no?"]:
@@ -49,6 +50,7 @@ assistant's tools) and checks that the value appears in the assistant's answer.
 """),
 code("""
 checks = run_checks(assistant)
+assert checks.found_in_answer.all()
 print(f"verified {checks.found_in_answer.sum()} / {len(checks)} facts across {checks.question.nunique()} questions")
 checks[["question", "fact", "expected", "found_in_answer", "ground_truth_source"]]
 """),
@@ -57,6 +59,7 @@ code("""
 raw = pd.concat([pd.read_csv(C.DATA_RAW / "student-mat.csv", sep=";"), pd.read_csv(C.DATA_RAW / "student-por.csv", sep=";")])
 print("Q1 records:", len(raw), "| High risk (G3<10):", int((raw.G3 < 10).sum()))
 print("Q2 failures>=1:", int((raw.failures >= 1).sum()), "| of them G3<10:", int(((raw.failures >= 1) & (raw.G3 < 10)).sum()))
+print("Exactly two failures, High risk:", int(((raw.failures == 2) & (raw.G3 < 10)).sum()))
 print("Q3 mean G3 by studytime:", raw.groupby("studytime").G3.mean().round(2).to_dict())
 """),
 md("""
@@ -80,7 +83,7 @@ side-by-side probability bars, grade deltas, sensitivity curves, group-level shi
 """),
 code("""
 SCEN = {
- "A. Disengaged student changes habits": ("early", {"studytime": 1, "failures": 2, "absences": 16, "higher": "no", "goout": 5, "Walc": 4, "Dalc": 2},
+ "A. Study habits change after past failures": ("early", {"studytime": 1, "failures": 2, "absences": 16, "higher": "no", "goout": 5, "Walc": 4, "Dalc": 2},
                                               {"studytime": 3, "absences": 2, "higher": "yes"}),
  "B. Cutting absences only": ("early", {"absences": 30}, {"absences": 0}),
  "C. Adding school support": ("early", {"failures": 1, "studytime": 1}, {"schoolsup": "yes", "paid": "yes", "studytime": 2}),
@@ -128,21 +131,21 @@ pd.DataFrame(pop).round(3)
 """),
 md("""
 ### Interpretation of the scenarios (numbers from the table above)
-* **A - Disengaged student changes habits:** the profile (two failures, 16 absences, no university plans, heavy
+* **A - Study habits change after past failures:** the profile (two failures, 16 absences, no university plans, heavy
   socialising) is High risk with P(High) ≈ 0.61. Raising study time, cutting absences and adding higher-education plans
   lowers P(High) only to ≈ 0.54 and raises the predicted grade by ≈ 0.3. The class stays **High**. The early model
   attributes most of this student's risk to the **two past failures, which a behaviour change cannot undo**. The
-  student also moves from the *Disengaged* to the *Social / high-alcohol* group because the higher-education answer
+  student also moves from the *No higher-ed plans* to the *Higher social and alcohol use* group because the higher-education answer
   changed while the going-out and alcohol answers did not.
 * **B - Cutting absences only (30 -> 0):** the risk class and P(High) stay practically unchanged (≈0.08). The
   regressor's predicted grade rises ≈0.7 points. Absences are only weakly related to G3 (Spearman ≈ −0.11) and
-  zero absences also occur among dropouts, so the models give attendance little weight on its own.
+  zero absences also occur among zero-grade records, so the models give attendance little weight on its own.
 * **C - Adding school support (+ paid classes, more study):** P(High) is essentially unchanged (0.394 -> 0.391), and
-  the clusterer moves the student into the *School-supported learners* group. In the training data supported students
+  the clusterer moves the student into the *Receiving school support* group. In the training data supported students
   were weaker (selection effect, NB01 Fig 11), so "support = yes" carries a risk signal that cancels the benefit of more
   study. This is the causation trap the disclaimer warns about: it is **not** evidence that support does not help.
 * **D - Weekend social life:** heavy going-out and drinking lowers the predicted grade by ≈1.1 points and slightly raises
-  P(High) (0.073 -> 0.088). The student moves into the *Social / high-alcohol* group, so the clusterer reacts more
+  P(High) (0.073 -> 0.088). The student moves into the *Higher social and alcohol use* group, so the clusterer reacts more
   strongly than the risk classifier.
 * **E - Mid-year grade drop:** with G1 = G2 = 12 the student is Medium risk with P(High) ≈ 0; a G2 drop to 7 makes
   the mid-year model predict **High risk** (P ≈ 0.55) and a failing grade (7.7). Period grades dominate the mid-year

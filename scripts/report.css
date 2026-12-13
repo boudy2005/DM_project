@@ -1,0 +1,106 @@
+/* One column on A4: a title band on the first page, then numbered sections with figures and tables in the flow. */
+:root {
+  --ink: #241d32; --muted: #5c526d; --green: #48346b; --rule: #d9cfe6; --fill: #efe8f8; --band: #f6f1fb;
+  --serif: Georgia, "Times New Roman", serif;
+  --sans: Calibri, Carlito, "Segoe UI", sans-serif;
+}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff; }
+body { font: 11.1pt/1.28 var(--sans); color: var(--ink); }
+a { color: inherit; text-decoration: none; }
+
+.page { width: 210mm; height: 296.9mm; position: relative; overflow: hidden; break-after: page; }
+.sheet { position: absolute; left: 16.9mm; right: 16.9mm; top: 27mm; bottom: 23mm; }
+.page.first .sheet { top: 0; }
+.head { position: absolute; left: 16.9mm; right: 16.9mm; top: 12.6mm; height: 7.9mm; display: flex;
+  justify-content: space-between; border-bottom: 0.22mm solid var(--rule); font-size: 10pt; color: var(--muted); }
+.head b { color: var(--green); font-size: 10.2pt; }
+.foot { position: absolute; left: 16.9mm; right: 16.9mm; top: 277.3mm; padding-top: 3.6mm; display: flex;
+  justify-content: space-between; border-top: 0.22mm solid var(--rule); font-size: 9.5pt; color: var(--muted); }
+.foot b { font-size: 10pt; color: var(--green); }
+#flow { width: 176.2mm; }
+#flow > * { display: flow-root; }
+.sheet > * { display: flow-root; }
+
+/* title band */
+.masthead { margin: 0 -16.9mm; padding: 12.8mm 16.9mm 6.4mm; background: var(--band); }
+.masthead::before { content: ""; display: block; width: 17mm; height: 0.9mm; background: #a77932; margin-bottom: 1.8mm; }
+.course { display: flex; justify-content: space-between; font-weight: 700; font-size: 10.9pt; color: var(--green); }
+.title { font: 44pt/1.06 var(--serif); color: var(--green); margin: 2mm 0 0 -0.4mm; }
+.subtitle { font-size: 12.4pt; margin-top: 0.6mm; }
+.university { font-size: 10.2pt; color: var(--muted); margin-top: 3.4mm; padding-bottom: 3.6mm;
+  border-bottom: 0.22mm solid var(--rule); }
+.team { display: grid; grid-template-columns: 88.1mm 1fr; grid-auto-flow: column; grid-template-rows: repeat(3, auto);
+  margin-top: 3.4mm; font-size: 10.8pt; line-height: 1.38; }
+.team span { color: var(--muted); }
+.links { font-size: 9.6pt; color: var(--muted); margin-top: 3mm; }
+.links b { color: var(--green); margin-right: 1.4mm; }
+.links span { margin-right: 7mm; }
+.abstract { margin-top: 6.5mm; }
+
+/* headings and text */
+h1 { font: 400 22.4pt/1.18 var(--serif); color: var(--green); margin: 5.6mm 0 2.6mm; }
+.sheet > :first-child h1 { margin-top: 0; }
+h2 { font: 700 12.5pt/1.3 var(--sans); color: var(--green); margin: 3.2mm 0 2mm; }
+p { margin-bottom: 2.9mm; orphans: 2; widows: 2; }
+ul { list-style: none; margin-bottom: 2.9mm; }
+li { position: relative; padding-left: 4.6mm; margin-bottom: 1.4mm; }
+li::before { content: "\2022"; position: absolute; left: 0.8mm; }
+
+/* figures: centred, caption underneath */
+.fig { margin: 1.2mm 0 4mm; }
+.fig svg { margin: 0 auto; }
+.fig .cap { margin-top: 2.6mm; font-size: 9.4pt; color: var(--muted); }
+.fig .cap b { color: var(--muted); margin-right: 1mm; }
+svg { display: block; overflow: visible; font-family: var(--sans); }
+.shot { display: block; width: 150mm; margin: 0 auto; border: 0.22mm solid var(--rule); }
+
+/* tables: title above, tinted header row, first column bold */
+.tbl { margin: 0.6mm 0 4.2mm; }
+.tbl .cap { font-size: 10pt; font-weight: 700; color: var(--green); margin-bottom: 2mm; }
+.tbl .cap b { margin-right: 1mm; }
+.tbl .cap span { font-weight: 400; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-size: 10.2pt; line-height: 1.22; font-variant-numeric: tabular-nums; }
+.tbl > table { border-top: 0.32mm solid var(--green); }
+th { background: var(--fill); color: var(--green); text-align: left; vertical-align: middle; padding: 1.7mm 2.9mm;
+  border-bottom: 0.18mm solid var(--rule); }
+td { padding: 1.55mm 2.9mm; border-bottom: 0.18mm solid var(--rule); vertical-align: top; }
+td:first-child { font-weight: 700; }
+th.r, td.r { text-align: right; }
+tr.hl td { background: #f8f0dd; font-weight: 700; }
+tr.group td { color: var(--green); background: var(--band); padding-top: 2.2mm; }
+.attributes td { padding-top: 0.75mm; padding-bottom: 0.75mm; }
+.share { display: inline-block; height: 2.8mm; margin-right: 2mm; vertical-align: -0.3mm; border-radius: 0.5mm; }
+
+/* confusion matrices and the group profile */
+.pair { display: grid; grid-template-columns: 1fr 1fr; column-gap: 9mm; }
+.matrix { table-layout: fixed; }
+.matrix caption { font-weight: 700; color: var(--green); font-size: 10pt; text-align: left; padding-bottom: 1.5mm; }
+.matrix th { background: none; text-align: center; border: 0; padding: 0 0 1mm; font-size: 9.4pt; color: var(--muted); }
+.matrix th.side { text-align: left; width: 17mm; }
+.matrix td { text-align: center; vertical-align: middle; height: 11.5mm; padding: 0; border: 0.6mm solid #fff;
+  font-weight: 400; line-height: 1.1; }
+.matrix td b { display: block; font-size: 12pt; }
+.matrix td small { font-size: 8.2pt; }
+.matrix td.miss { outline: 0.5mm solid #d2453b; outline-offset: -0.85mm; }
+.heat th, .heat td { font-size: 9.4pt; text-align: center; padding-left: 0.7mm; padding-right: 0.7mm; }
+.heat th:first-child, .heat td:first-child { text-align: left; padding-left: 2.9mm; }
+.heat td { border-bottom: 0.6mm solid #fff; }
+
+.refs p { padding-left: 7.6mm; text-indent: -7.6mm; font-size: 10.1pt; margin-bottom: 1.6mm; }
+.refs b { display: inline-block; width: 7.6mm; text-indent: 0; }
+.nowrap { white-space: nowrap; }
+
+.finding {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:5mm;align-items:center;
+  margin:5mm 0 2mm;border-top:.45mm solid #65498a;border-bottom:.22mm solid var(--rule);
+  padding:3mm 0 3.3mm;color:var(--green)}
+.finding .finding-title{font:13.5pt/1.12 var(--serif);max-width:51mm}
+.finding dl{border-left:.22mm solid var(--rule);padding-left:4mm}
+.finding dt{font:21pt/1.08 var(--serif)}
+.finding dd{font-size:8.8pt;color:var(--muted);margin-top:1mm}
+
+.report-close {border-top:.35mm solid var(--rule);margin-top:4mm;padding-top:1mm}
+.report-close h2 {margin:2mm 0 1mm}
+.report-close .refs {display:grid;grid-template-columns:1fr 1fr;gap:1mm 6mm}
+.report-close .refs p {margin-bottom:1mm;font-size:9.5pt}

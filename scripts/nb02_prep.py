@@ -17,7 +17,7 @@ md("""
 |---|---|---|
 | Missing values | none in any column | none needed; the pipeline still contains `SimpleImputer` (median / most frequent) as a safety net for uploaded CSVs |
 | Exact duplicates | none | nothing removed |
-| Same student in both files | 382 students (13 identity attributes) | **group** all splits by `student_id` |
+| One profile key on several rows | 366 keys in both files; the 13-column join returns 382 pairs | **group** all splits by `student_id` (a profile fingerprint) |
 | Type problems | G1/G2 quoted strings in the math file | cast to int in `load_subject()` |
 | Invalid values | none (all values inside documented ranges) | ranges enforced at inference by `validation.py` |
 """),
@@ -32,7 +32,7 @@ md("""
 ## 2. Outliers
 * **absences** (54 IQR outliers, max 75): plausible values, so **kept** and log-transformed (`log_absences`) for linear and
   distance-based models. Trees are unaffected by monotone transforms.
-* **G3 = 0** (53 records): probable dropouts / exam no-shows (notebook 01, Fig 3). This is a real failing outcome, so it is
+* **G3 = 0** (53 records): possible missed assessments (notebook 01, Fig 3). This is a real failing outcome, so it is
   **kept** and labelled High risk. Removing it would make the models look better and would hide the hardest cases.
 * **age 20-22** (14 records): rare but valid (students who repeated years), **kept**; age is scaled.
 """),
@@ -75,7 +75,7 @@ md("""
 2. **All preprocessing inside a scikit-learn `Pipeline`** (feature engineering -> imputation -> scaling / one-hot -> model),
    so scalers, encoders and feature selectors are fitted on the training folds only during cross-validation.
 3. **Grouped CV** (`StratifiedGroupKFold` / `GroupKFold`, 5 folds) for model comparison and tuning.
-4. **Two scenarios for prior grades**: G1/G2 are never used by the early-warning model; in the mid-year model they are
+4. **Two scenarios for prior grades**: the no-grade model still uses recorded absences, whose timing is unknown. It is not validated for day one. G1/G2 are never used by the early-warning model; in the mid-year model they are
    legitimate inputs (known before G3) but are reported separately.
 5. **Model selection on CV only**: the test set never picks a model or a hyper-parameter.
 
@@ -83,7 +83,7 @@ The experiment below measures what would happen with a naive (non-grouped) split
 """),
 code("""
 train, test = split_train_test(df)
-print(f"train {len(train)}  test {len(test)}  shared students: {len(set(train.student_id) & set(test.student_id))}")
+print(f"train {len(train)}  test {len(test)}  shared keys: {len(set(train.student_id) & set(test.student_id))}")
 print(pd.concat({"train": train.risk_level.value_counts(normalize=True), "test": test.risk_level.value_counts(normalize=True)}, axis=1).round(3))
 """),
 code("""
@@ -94,17 +94,15 @@ pipe = M.make_pipeline(RandomForestClassifier(n_estimators=300, random_state=42,
 naive = cross_val_score(pipe, X, y, cv=StratifiedKFold(5, shuffle=True, random_state=42), scoring="f1_macro")
 grouped = cross_val_score(pipe, X, y, groups=g, cv=M.cv_splitter("cls"), scoring="f1_macro")
 same_student = train.groupby("student_id").subject.nunique().eq(2).sum()
-print(f"students with both subjects in train: {same_student}")
+print(f"shared keys in training: {same_student}")
 print(f"macro-F1 naive CV   : {naive.mean():.3f} ± {naive.std():.3f}")
 print(f"macro-F1 grouped CV : {grouped.mean():.3f} ± {grouped.std():.3f}")
 """),
 md("""
 **Interpretation.** In this run the naive and grouped estimates are practically identical (difference well inside one
-standard deviation): the 299 students with both subjects in the training set do not make naive CV noticeably
+standard deviation): the 299 shared keys in the training set do not make naive CV noticeably
 optimistic here, because their two records have different grades and partly different answers. We still use the
-grouped split. It guarantees that test performance is measured on *unseen students*, which is the deployment
-situation, and it costs nothing. We report this as a negative result rather than claiming a leakage effect we did
-not observe.
+grouped split. It keeps matching proxy keys together. True identities remain uncertain, and the small CV difference does not demonstrate an inflation effect.
 """),
 md("""
 ## 5. Encoding and scaling

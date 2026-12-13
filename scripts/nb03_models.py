@@ -106,7 +106,7 @@ ax[0].set_title(f"{best_name} (early) - counts"); ax[1].set_title("normalised by
 save(fig, "fig19_confusion_early"); plt.show()
 """),
 md("""
-**Interpretation.** On unseen students the early-warning model reaches macro-F1 ≈ 0.53 and ROC-AUC ≈ 0.72, against
+**Interpretation.** On held-out proxy keys the early-warning model reaches macro-F1 ≈ 0.53 and ROC-AUC ≈ 0.72, against
 0.22 / 0.50 for the baseline. About half of the truly failing students are flagged as High risk, and almost all
 mistakes are **between neighbouring classes** (High↔Medium, Medium↔Low). High and Low are rarely confused, so
 the model ranks students sensibly even when it misses the exact class. The test score is a few points below the CV
@@ -117,10 +117,13 @@ code("""
 p_high = best_early.predict_proba(Xte)[:, list(best_early.classes_).index(0)]
 y_high = (yte == 0).astype(int)
 prec, rec, thr = precision_recall_curve(y_high, p_high)
+predictions_early = pd.DataFrame({"risk_level": test["risk_level"].to_numpy(), "p_High": p_high})
+ap, share = M.high_risk_average_precision(predictions_early)
+print(f"Average precision (PR-AUC) for High risk: {ap:.3f}   random ranking: {share:.3f}")
 fpr, tpr, _ = roc_curve(y_high, p_high)
 fig, ax = plt.subplots(1, 3, figsize=(16, 4))
 ax[0].plot(fpr, tpr); ax[0].plot([0, 1], [0, 1], "k--"); ax[0].set_title(f"ROC High vs rest (AUC {auc(fpr, tpr):.3f})"); ax[0].set_xlabel("FPR"); ax[0].set_ylabel("recall")
-ax[1].plot(rec, prec); ax[1].axhline(y_high.mean(), ls="--", c="k"); ax[1].set_title(f"PR High vs rest (AUC {auc(rec, prec):.3f})"); ax[1].set_xlabel("recall"); ax[1].set_ylabel("precision")
+ax[1].plot(rec, prec); ax[1].axhline(y_high.mean(), ls="--", c="k"); ax[1].set_title(f"PR High vs rest (AP {M.high_risk_average_precision(predictions_early)[0]:.3f})"); ax[1].set_xlabel("recall"); ax[1].set_ylabel("precision")
 ths = np.arange(0.1, 0.8, 0.05)
 tab = pd.DataFrame([{"threshold": t, "recall": ((p_high >= t) & (y_high == 1)).sum() / y_high.sum(),
                      "precision": ((p_high >= t) & (y_high == 1)).sum() / max((p_high >= t).sum(), 1),
@@ -144,20 +147,19 @@ res["pred"] = [C.RISK_LABELS[i] for i in pred]; res["p_High"] = p_high
 missed = res[(res.risk_level == "High") & (res.pred != "High")]
 false_alarm = res[(res.risk_level != "High") & (res.pred == "High")]
 print(f"missed High risk: {len(missed)} / {(res.risk_level == 'High').sum()}  |  false alarms: {len(false_alarm)}")
-print(f"missed with G3 = 0 (dropouts): {(missed.G3 == 0).mean():.0%}   missed with no past failures: {(missed.failures == 0).mean():.0%}   missed wanting higher ed.: {(missed.higher == 'yes').mean():.0%}")
+print(f"missed with G3 = 0 (zero grades): {(missed.G3 == 0).mean():.0%}   missed with no past failures: {(missed.failures == 0).mean():.0%}   missed wanting higher ed.: {(missed.higher == 'yes').mean():.0%}")
 print(f"caught High: failures>0 share = {(res[(res.risk_level=='High') & (res.pred=='High')].failures > 0).mean():.0%}")
 print("error rate by subject:", res.assign(err=res.pred != res.risk_level).groupby("subject").err.mean().round(3).to_dict())
 missed.sort_values("G3").head(12)
 """),
 md("""
 **Interpretation (errors).** 21 of the 46 failing test students are missed and there are 29 false alarms.
-* **Missed failing students look average before the year starts:** 95% of them have *no* past failure and 90% want
-  higher education. Most failed narrowly (G3 7-9), and only 3 (14%) are G3 = 0 dropouts. Their failure comes from
-  things the questionnaire does not capture (events during the year, how the course went).
+* **Prior failures alone miss many cases.** 95% of them have *no* past failure and 90% want
+  higher education. Most failed narrowly (G3 7-9), and only 3 (14%) are zero-grade records. The data cannot identify why these students failed.
 * **Caught** High-risk students are dominated by those with past failures (80%), so the model leans on the strongest
   historical signal.
 * **False alarms** are mostly students with risk markers (failures, school support, no higher-education plans) who
-  then passed. For a supportive early-warning tool these are acceptable.
+  then passed. Every false alarm consumes review time, which a school would need to budget for.
 * **Math is harder to predict** (error rate 53% vs 43% for Portuguese), in line with its wider grade spread.
 * This is the main limitation of early prediction, and the reason the mid-year model exists.
 """),
@@ -219,8 +221,7 @@ imp_mid = global_importance(best_mid, Xm, ym, scoring="f1_macro"); imp_mid.head(
 md("""
 **Interpretation.** With period grades, macro-F1 jumps to ≈0.84 and High-risk recall to ≈0.87; G2 dominates the
 importance ranking, followed by G1. Almost all remaining errors are between neighbouring classes, i.e. grades near the
-9/10 and 13/14 boundaries. Practically: **use the early model to target support from day
-one, and switch to the mid-year model once G1/G2 exist.**
+9/10 and 13/14 boundaries. **The absence count lacks a cutoff date. A true day-one deployment needs a separate evaluation. Switch to the mid-year model only after both G1 and G2 are available.**
 """),
 md("## 6. Regression of the final grade G3"),
 code("""
@@ -256,10 +257,7 @@ save(fig, "fig24_regression"); plt.show()
 md("""
 **Interpretation.** Early-warning regression reduces RMSE from 3.8 (predicting the mean) to ≈3.2 (R² ≈ 0.30). Its
 predictions are compressed towards the mean, so it cannot see who will reach 18 or drop to 0. Mid-year regression
-reaches RMSE ≈1.25 and R² ≈0.89, with 92% of predictions within ±2 points. The red points (actual G3 = 0) are the
-dominant large errors in both modes: every model predicts a normal grade for students who later drop out, which
-confirms the error analysis. Random Forest / Gradient Boosting beat Ridge in both modes, so the effects are
-non-linear.
+reaches RMSE ≈1.25 and R² ≈0.89, with about 93% of predictions within ±2 points. The nine zero-grade test records account for 29% of the early sum of squared errors and 15% with grades. We cannot infer why a grade was zero. Tree ensembles performed better than Ridge here.
 """),
 md("## 7. Consistency with the deployed artifacts"),
 code("""

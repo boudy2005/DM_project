@@ -165,7 +165,7 @@ def main():
     df = load_combined()
     train, test = split_train_test(df)
     df["split"] = np.where(df.index.isin(test.index), "test", "train")
-    log(f"data: {len(df)} rows, {df.student_id.nunique()} unique students; "
+    log(f"data: {len(df)} rows, {df.student_id.nunique()} reconstructed profile keys; "
         f"train {len(train)} / test {len(test)}")
     dataset_card(df).to_csv(C.ARTIFACTS_DIR / "dataset_card.csv", index=False)
 

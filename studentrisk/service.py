@@ -65,7 +65,10 @@ class ProjectService:
 
     @cached_property
     def clusterer(self) -> dict:
-        return joblib.load(C.MODELS_DIR / "clusterer.joblib")
+        model = joblib.load(C.MODELS_DIR / "clusterer.joblib")
+        # Display names are kept with the saved metrics; the fitted pipeline is used as trained.
+        model["names"] = {int(k): v for k, v in self.metrics["clustering"]["names"].items()}
+        return model
 
     # ------------------------------------------------------------ prediction
     def predict(self, X: pd.DataFrame, mode: str) -> pd.DataFrame:

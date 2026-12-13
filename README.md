@@ -1,5 +1,5 @@
 # 🎓 Student Academic Performance & Risk Analysis
-**AIE323 Data Mining – Final Project 3** (with both bonus tasks)
+**Student Lens**  ·  **AIE323 Data Mining – Final Project 3** (with both bonus tasks)
 
 An end-to-end data mining application on the [UCI Student Performance dataset](https://archive.ics.uci.edu/dataset/320/student+performance).
 It **classifies each student's risk of failing** (High / Medium / Low), **predicts the final grade G3**, **discovers student
@@ -19,16 +19,27 @@ behaviour groups**, explains every prediction, and is deployed as an interactive
 
 ---
 
+## Rehearse the demonstration
+
+The 209-row sample built into the batch page is the held-out test set, so use it for the demonstration. Uploading the original Math or Portuguese file also works, but those rows include training records and the comparison is not a test result.
+
+1. Open **Single student**, choose a real test record, select 7 and click **Apply pre-fill**. Predict without grades, then choose mid-year and predict again. Expect High / 10.6 and Medium / 11.9 respectively.
+2. Open **Batch CSV scoring**, select mid-year and tick the 209-row sample. Check 84.2% risk accuracy and MAE 0.85. Optional G3 is for evaluation only.
+3. Under **Guided scenarios**, try A and C without grades, then E with grades. Compare the outputs and explain the limits of causal interpretation.
+4. Open **AI assistant** with its offline engine. Ask for overall High risk, exactly two prior failures and the best model. Expand the evidence and run the verification panel.
+
+See the [timed video transcript](docs/DEMO_SCRIPT.md), [speaker notes](reports/Project_Presentation.pptx) and [PDF slides](reports/Project_Presentation.pdf). The MP4 is supplied separately. The public report and slides omit university IDs.
+
 ## Results at a glance
 
-| Scenario | Classifier (test set, unseen students) | Macro-F1 | High-risk recall | ROC-AUC | Grade regressor | RMSE | R² |
-|---|---|---|---|---|---|---|---|
-| Baseline | most frequent / mean | 0.222 | 0.000 | 0.500 | mean | 3.81 | 0.00 |
-| **Early warning** (no grades) | Gradient Boosting (tuned) | **0.533** | 0.543 (0.65 at threshold 0.30) | 0.721 | Random Forest | 3.18 | 0.30 |
-| **Mid-year** (with G1, G2) | Random Forest (tuned) | **0.842** | 0.870 | 0.960 | Random Forest | 1.25 | 0.89 |
+| Scenario | Classifier (test set, held-out keys) | Macro-F1 | High-risk recall | ROC-AUC | PR-AUC (High) | Grade regressor | RMSE | R² |
+|---|---|---|---|---|---|---|---|---|
+| Baseline | most frequent / mean | 0.222 | 0.000 | 0.500 | 0.220 | mean | 3.81 | 0.00 |
+| **Early warning** (no grades) | Gradient Boosting (tuned) | **0.533** | 0.543 (0.65 at threshold 0.30) | 0.721 | 0.550 | Random Forest | 3.18 | 0.30 |
+| **Mid-year** (with G1, G2) | Random Forest (tuned) | **0.842** | 0.870 | 0.960 | 0.916 | Random Forest | 1.25 | 0.89 |
 
-**Clustering:** K-Means (k = 4) on 17 behaviour features finds *Focused mainstream* (57%, 15% High risk), *Social / high-alcohol*
-(24%, 27%), *School-supported learners* (11%, 25%) and *Disengaged* (9%, 52%).
+**Clustering:** K-Means (k = 4) on 17 behaviour features finds *Lower alcohol use* (57%, 15% High risk), *Higher social and alcohol use*
+(24%, 27%), *Receiving school support* (11%, 25%) and *No higher-ed plans* (9%, 52%).
 
 ---
 
@@ -41,12 +52,12 @@ behaviour groups**, explains every prediction, and is deployed as an interactive
 | **Algorithms & implementation (6)** | `notebooks/03_…`: baseline + **6 classifiers**, baseline + **3 regressors**, two scenarios; `notebooks/04_…`: **K-Means + Ward hierarchical** clustering. Code: `studentrisk/modeling.py`, `clustering.py`, `train.py` |
 | **Evaluation, tuning & interpretation (4)** | `notebooks/03_…`: grouped **GridSearchCV** for 4 models × 2 modes, multi-metric test evaluation, confusion matrices, ROC/PR, **threshold analysis**, **error analysis**, **permutation importance**, **local explanations**; `notebooks/04_…` §5: **8 evidence-based insights** |
 | **Deployment (6)** | `streamlit_app.py` + `app_pages/`: manual entry, **CSV batch scoring**, real models, interactive charts, explanations, **input validation**, ethics disclaimer. Tests: `tests/test_app.py` |
-| **Limitations & future work (2)** | `notebooks/04_…` §6, report §11, slides 17-18: 7 limitations, **6 prioritised improvements**, each with why / how / test metric |
+| **Limitations & future work (2)** | `notebooks/04_…` §6, report pp. 11-12 and slide 15. The report develops three priorities from six notebook proposals, with a rationale, implementation and evaluation metric |
 | **Report, repo & docs (1)** | this README, `requirements.txt`, `.env.example`, `reports/Project_Report.pdf`, `docs/` |
 | **Individual understanding (3)** | `docs/TEAM_STUDY_GUIDE.md` (likely questions with answers), `docs/DEMO_SCRIPT.md` (3-5 min video) |
-| **Bonus 1: AI assistant (1.5)** | `studentrisk/assistant.py`, page *AI assistant*; **verified 19/19 facts across 8 questions** (`notebooks/05_…`, *Verify* tab, `tests/test_bonus.py`) |
+| **Bonus 1: AI assistant (1.5)** | `studentrisk/assistant.py`, page *AI assistant*; **verified 21/21 facts across 9 questions** (`notebooks/05_…`, *Verify* tab, `tests/test_bonus.py`) |
 | **Bonus 2: What-if (1.5)** | `studentrisk/service.py` (`what_if`, `sweep`, `population_what_if`), page *What-if simulator*; **5 scenarios explained** in `notebooks/05_…` |
-| **Bonus integration & testing (2)** | both features live in the deployed app; 37 automated tests; report §10 |
+| **Bonus integration & testing (2)** | both features live in the deployed app; 85 automated tests. See report p. 10 |
 
 ---
 
@@ -73,14 +84,14 @@ behaviour groups**, explains every prediction, and is deployed as an interactive
 ├── models/                     # trained pipelines (joblib)
 ├── artifacts/                  # metrics.json, CV tables, importances, cluster profiles, test predictions
 ├── reports/                    # Project_Report.pdf, Project_Presentation.pptx, figures/
-├── scripts/                    # notebook / report / slide builders
-├── tests/                      # pytest suite (37 tests)
+├── scripts/                    # notebook / report builders
+├── tests/                      # pytest suite (85 tests)
 └── docs/                       # team study guide, demo script, deployment guide, project info
 ```
 
 ## Setup and running locally
 
-Requires **Python 3.12**.
+Requires **Python 3.12**. On Windows, double-click `Run_Demo.cmd` to use the prepared environment or set up a local one on first launch. The first installation needs internet access.
 
 ```bash
 python -m venv .venv
@@ -95,9 +106,9 @@ The trained models are committed, so the app runs straight away. To reproduce ev
 ```bash
 python -m studentrisk.train               # ~4 min: CV, tuning, evaluation, clustering -> models/, artifacts/
 python scripts/build_notebooks.py         # re-executes the 5 notebooks (and regenerates reports/figures)
-python scripts/build_report.py            # rebuilds reports/Project_Report.pdf
-python scripts/build_slides.py            # rebuilds reports/Project_Presentation.pptx
-pytest                                    # 37 tests
+python scripts/build_report.py            # rebuilds reports/Project_Report.pdf (needs Microsoft Edge or Google Chrome)
+# the slides in reports/ were designed in Canva and exported; they are not generated by a script
+pytest                                    # 85 tests
 ```
 
 ### Optional: Claude for the AI assistant
@@ -116,10 +127,11 @@ Streamlit Community Cloud (free):
 Details and troubleshooting: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Method summary
-* **Data:** both subjects combined (1,044 rows) + `subject`; no missing values or duplicates; G3 = 0 kept as genuine failures (probable dropouts).
+* **Data:** both subjects combined (1,044 rows) + `subject`; no missing values or duplicates; all 53 zero final grades retained as observed failures, with cause unknown.
 * **Risk levels:** High = G3 0-9 (official fail), Medium = 10-13, Low = 14-20 (Erasmus F | D-C | B-A).
-* **Leakage prevention:** stratified **grouped** hold-out by reconstructed student identity; all preprocessing in a Pipeline; grouped CV; the test set is never used for selection; G1/G2 excluded from the early-warning model.
-* **Models:** baseline, Logistic Regression, Decision Tree, Random Forest, Gradient Boosting, SVM, k-NN (class-weighted); Ridge / RF / GB regressors; K-Means vs Ward.
+* **Identity:** the data has no student identifier. `student_id` is a profile fingerprint built from 13 demographic and family answers: 662 distinct keys, 366 present in both files. The authors' 13-column join returns 382 rows because 11 keys repeat within a file. Different people can share a key, so the number of real students is unknown.
+* **Leakage prevention:** stratified **grouped** hold-out by that key; all preprocessing in a Pipeline; grouped CV; the test set is never used for selection; G1/G2 excluded from the early-warning model. Recorded absences have no timestamp, so first-day performance remains unknown.
+* **Models:** baseline, Logistic Regression, Decision Tree, Random Forest, Gradient Boosting, SVM, k-NN (class weights where supported); Ridge / RF / GB regressors; K-Means vs Ward.
 * **Explainability:** permutation importance (global) + perturbation-based local explanations in the app.
 
 ## Data source & license

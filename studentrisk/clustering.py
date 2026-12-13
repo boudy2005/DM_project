@@ -125,13 +125,13 @@ def name_clusters(profiles: pd.DataFrame, overall: pd.DataFrame) -> tuple[dict[i
             remaining.discard(best)
 
     p = profiles
-    take("Disengaged (no higher-ed plans, past failures)", lambda c: -p.loc[c, "higher"],
+    take("No higher-ed plans", lambda c: -p.loc[c, "higher"],
          lambda c: p.loc[c, "higher"] < 0.5)
-    take("School-supported learners", lambda c: p.loc[c, "schoolsup"],
+    take("Receiving school support", lambda c: p.loc[c, "schoolsup"],
          lambda c: p.loc[c, "schoolsup"] > 0.5)
-    take("Social / high-alcohol", lambda c: z_all[c]["Walc"] + z_all[c]["goout"],
+    take("Higher social and alcohol use", lambda c: z_all[c]["Walc"] + z_all[c]["goout"],
          lambda c: z_all[c]["Walc"] > 0.5)
-    take("Focused mainstream", lambda c: z_all[c]["studytime"] - z_all[c]["Walc"],
+    take("Lower alcohol use", lambda c: z_all[c]["studytime"] - z_all[c]["Walc"],
          lambda c: z_all[c]["Walc"] < 0)
     for c in remaining:
         names[c] = descriptions[c].capitalize()

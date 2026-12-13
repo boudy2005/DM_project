@@ -21,11 +21,15 @@ def load_subject(subject: str) -> pd.DataFrame:
 
 
 def student_id(df: pd.DataFrame) -> pd.Series:
-    """Stable id built from the identity columns used by the dataset authors.
+    """Reconstructed profile fingerprint built from 13 demographic and family answers.
 
-    Rows from the math and Portuguese files that share these 13 attributes
-    belong to the same student (382 such students). Grouping on this id keeps
-    a student's two records on the same side of every split.
+    This is not a verified student identifier: the dataset has none, and
+    different people can share a profile (some profiles occur on more than one
+    row of the same course file). 366 profiles occur in both files. The
+    authors' R script, which joins the files on the same 13 columns, returns
+    382 row pairs because repeated profiles match more than once. Rows that
+    share a fingerprint are always kept in one split. The column keeps the
+    name ``student_id`` so that saved artifacts stay compatible.
     """
     key = df[C.IDENTITY_COLS].astype(str).agg("|".join, axis=1)
     return key.map(lambda s: hashlib.md5(s.encode()).hexdigest()[:10])

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="214" height="40" viewBox="0 0 214 40">
+  <circle cx="18" cy="18" r="12" fill="none" stroke="#F1C36C" stroke-width="4"/>
+  <path d="M27 27 L35 35" stroke="#F1C36C" stroke-width="4" stroke-linecap="round"/>
+  <path d="M12 21 L16 16 L20 19 L24 13" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="46" y="27" font-family="'IBM Plex Sans','Segoe UI',Arial,sans-serif" font-size="23" font-weight="700" fill="#FFFFFF">Student Lens</text>
+</svg>

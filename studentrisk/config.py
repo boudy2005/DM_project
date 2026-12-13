@@ -21,9 +21,9 @@ CV_FOLDS = 5
 # ---------------------------------------------------------------------------
 # Raw attribute groups (UCI Student Performance, Cortez & Silva 2008)
 # ---------------------------------------------------------------------------
-# Columns the original authors used to match the same student across the two
-# files (see student-merge.R). We use them to build a student_id so that one
-# student never appears in both train and test (leakage prevention).
+# Columns the original authors used to join the two files (see student-merge.R).
+# They give an approximate profile fingerprint (the student_id column), not a
+# verified identity. Rows with one fingerprint never cross the train/test split.
 IDENTITY_COLS = [
     "school", "sex", "age", "address", "famsize", "Pstatus", "Medu", "Fedu",
     "Mjob", "Fjob", "reason", "nursery", "internet",
@@ -51,7 +51,7 @@ NUMERIC_BASE = [
 PRIOR_GRADES = ["G1", "G2"]
 
 # Raw input columns the user must supply for each prediction mode.
-FEATURES_EARLY = CATEGORICAL + NUMERIC_BASE           # no grades -> true early warning
+FEATURES_EARLY = CATEGORICAL + NUMERIC_BASE           # no grades, still needs attendance data
 FEATURES_MIDYEAR = FEATURES_EARLY + PRIOR_GRADES      # after 1st / 2nd period grades
 
 MODES = {
@@ -86,7 +86,7 @@ ENGINEERED_GRADES = ["grade_trend", "grade_avg"]
 RISK_BINS = [-0.1, 9.5, 13.5, 20.1]
 RISK_LABELS = ["High", "Medium", "Low"]
 RISK_ORDER = {"High": 0, "Medium": 1, "Low": 2}
-RISK_COLORS = {"High": "#d1495b", "Medium": "#edae49", "Low": "#00798c"}
+RISK_COLORS = {"High": "#c0344d", "Medium": "#d08612", "Low": "#0b7fa6"}
 
 # ---------------------------------------------------------------------------
 # Behaviour features used for clustering (no grades, no demographics):
@@ -139,7 +139,7 @@ SCHEMA: dict[str, dict] = {
 }
 
 DISCLAIMER = (
-    "Risk estimates are statistical predictions from a model trained on 1,044 "
+    "Risk estimates are statistical predictions based on a study of 1,044 "
     "records from two Portuguese schools (2005-2006). They are **not definitive "
     "judgments** about any student, they do not establish causes, and they should "
     "only be used to start a supportive conversation, never to label, rank or "

@@ -1,17 +1,77 @@
-# 3-5 minute demo video script
+# Student Lens demo
 
-Record the screen of the **deployed** app (public URL visible in the address bar). The timings add up to about 4.5 minutes.
+The four-minute recording uses the local build, the deterministic assistant and the held-out test split. The video shows the application only, with no sound or captions; the text below is for a live walkthrough. For a live run, apply the profile before predicting, then select the same mode on the batch page.
 
-| Time | Page | What to do | What to say |
-|---|---|---|---|
-| 0:00-0:25 | **Home** | Show KPIs and the two charts | "We predict students' risk of failing from the UCI Student Performance data: 1,044 records from two Portuguese schools. Risk levels come from the official 10/20 pass mark. Everything here is computed from our trained models." Point at the disclaimer. |
-| 0:25-0:50 | **Explore the data** | *Grade by attribute* → `failures`; *Risk mix* → `higher` | "Past failures are the strongest early signal: the pass rate drops from 85% to about 30%. Students without higher-education plans pass only 48% of the time." |
-| 0:50-1:40 | **Single student** | Early-warning mode → *Start from → A real record from the test set* → apply → Predict. Show probabilities, grade, group, the *Risk explanation* bars. Then switch to Mid-year mode and predict again. | "Early warning uses no grades, so it works on day one. The bars show which inputs push this student's risk up. Once first-period grades exist, the mid-year model is far more accurate: macro-F1 0.84 vs 0.53." |
-| 1:40-2:15 | **Batch CSV scoring** | Upload `data/raw/student-mat.csv` (or tick the demo file). Show validation messages, the KPI row, the chart, the download button. | "Schools can score a whole class. Every row is validated; invalid rows are listed with the reason, not silently guessed." *(Optionally upload a CSV with one deliberately wrong value to show the error table.)* |
-| 2:15-2:40 | **Student groups** | Table + PCA map + heatmap | "K-Means on behaviour only, without grades, finds four groups. The *Disengaged* group has 52% High risk vs 15% for the *Focused mainstream*." |
-| 2:40-3:00 | **Model performance** | Model comparison and Error analysis tabs | "We compared a baseline with six classifiers using grouped cross-validation and tuned four. Most missed students had no prior failure: early prediction has real limits." |
-| 3:00-3:50 | **What-if simulator** | *Guided scenarios* → open **E** in mid-year mode (G2 12 → 7: Medium → High); open **C** (support: unchanged). *Decision threshold* tab: move the slider to 0.30. | "The simulator re-runs the real models. A drop in the second-period grade flips the student to High risk. Adding school support does not lower the risk because, in the data, support is given to students who already struggle. Predictions are not causation. Lowering the flag threshold to 0.30 raises recall from 54% to 65%." |
-| 3:50-4:30 | **AI assistant** | Click two example questions; open *Evidence*; run the **Verify** tab | "The assistant answers only through tools that compute from our data and models; each answer shows its evidence. The verification checks 19 facts against pandas on the raw files: 19 out of 19 match." |
-| 4:30-4:40 | – | – | "Code, notebooks, report and setup instructions are in our GitHub repository." |
+## 00:00  Student Lens
 
-Tips: use 1080p, zoom the browser to 90%, close other tabs, and do a dry run first so the free app is awake.
+Can we spot a student who might need support before seeing their grades? Student Lens explores that question using just over a thousand course records from two Portuguese schools. These estimates are a starting point for a conversation. They are never a verdict on a student.
+
+## 00:15  Risk categories
+
+A final grade below ten is high risk. Ten through thirteen is medium, and fourteen or above is low. Two hundred and thirty records fell below the pass mark. The chart on the right separates the two subjects.
+
+## 00:27  Past performance
+
+Let’s look at past failures. The median final grade falls as the number of previous failures rises. The pass rate drops from eighty five percent with no previous failures to about fifty two percent after one. That association suggests who might benefit from an early check in.
+
+## 00:44  One student
+
+On the prediction page, we load record seven from the held out test set. We start without grades. This model still uses absences, so its performance on the very first day of school is unknown.
+
+## 00:56  First prediction
+
+The first model predicts high risk and a grade of ten point six. These are separate models. The classifier chooses a risk category, while the regressor estimates a numerical grade. The explanation compares each input with a typical training value.
+
+## 01:11  After two terms
+
+Now we switch to the second model. The same record has period grades of ten and twelve. The actual final grade, eleven, stays out of both models.
+
+## 01:21  A useful disagreement
+
+The prediction moves to medium risk and eleven point nine. The risk category is now correct. The numerical error actually grew on this example. A better model on average can still do worse for an individual.
+
+## 01:33  Testing the full class
+
+For a broader comparison, the batch page scores all two hundred and nine held-out test records, which the models never saw. With both period grades, accuracy is eighty four point two percent. The average absolute grade error is less than one point.
+
+## 01:46  Evaluation
+
+We compared six classifiers and a baseline using grouped cross validation. Matching profile keys stay together across folds. Without grades, gradient boosting catches twenty five of forty six failing records. With grades, a random forest catches forty.
+
+## 02:02  Behaviour groups
+
+We also clustered seventeen behaviour features without using grades. Four groups emerged. The high risk share ranges from about fifteen to fifty two percent. The low silhouette score tells us that these groups overlap.
+
+## 02:16  Scenario A
+
+In the first simulation, we change attendance, study time, and plans for higher education together. The estimated risk falls from about sixty one to fifty four percent. The profile still has two previous failures.
+
+## 02:29  Scenario C
+
+Next, we add school support, tutoring and more study time. Estimated risk stays close to thirty nine percent. This does not tell us whether tutoring works. Students who already struggle may receive more help.
+
+## 02:42  Scenario E
+
+For the third scenario, we switch to the model with grades. The second grade drops from twelve to seven. Risk moves from medium to high. The estimated final grade falls from thirteen to seven point seven.
+
+## 02:54  Question one
+
+The assistant uses tools that read the project data. Our first question asks how many records are high risk. We get two hundred and thirty, exactly the count on the dashboard.
+
+## 03:05  Question two
+
+Now we ask about exactly two previous failures. Of thirty three matching records, twenty two are high risk. The evidence shows the exact filter. That distinction matters because counting any previous failure would give a different answer.
+
+## 03:20  Question three
+
+Which model performed best? The assistant reads the saved evaluation. Macro F one rises from zero point five three three without grades to zero point eight four two with grades.
+
+## 03:31  Verification
+
+The verification panel compares twenty one facts across nine questions with the raw data and saved results. All twenty one checks pass. They cover these examples, so we still inspect the evidence for new questions.
+
+## 03:45  Limits and next steps
+
+The sample is small and comes from only two schools. Our next test would use a later cohort, with attendance measured at a fixed date. We would track missed failures and false alarms together before using the tool to guide support.
+
+The live demonstration uses no API key.

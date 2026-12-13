@@ -71,14 +71,21 @@ md("""
 * `G1`, `G2` are first- and second-period grades. They are *inputs* only in the "mid-year" scenario because they are
   not known at the start of the year.
 
-**Same students in both files.** The dataset authors identify a student by 13 attributes (see `student-merge.R`);
-382 students took both subjects. We hash those 13 attributes into `student_id` and keep each student's records on the
-same side of every train/test split, so the test set never contains a student the model has already seen.
+**Profiles that repeat.** The files carry no student identifier. The dataset authors join them on 13 demographic and
+family attributes (see `student-merge.R`); we hash the same 13 values into a profile key (`student_id`). The key is a
+fingerprint, not a verified identity: 662 distinct keys, 366 of them present in both files. The R join returns 382 rows
+rather than 366 because some keys occur on more than one row of a file and therefore match more than once. We do not
+claim to know how many real people the records describe, and we keep all rows with one key in the same split.
+The same key never crosses the train/test boundary. These keys do not establish identity with certainty.
 """),
 code("""
 ids = df.groupby("student_id").subject.nunique()
-print("distinct student ids:", df.student_id.nunique())
-print("ids appearing in both subjects:", int((ids == 2).sum()))
+print("distinct proxy keys:", df.student_id.nunique())
+print("profile keys present in both subjects:", int((ids == 2).sum()))
+per_file = df.groupby(["subject", "student_id"]).size()
+print("keys on more than one row of the same file:", per_file[per_file > 1].reset_index().student_id.nunique())
+files = [df[df.subject == s] for s in ("Math", "Portuguese")]
+print("rows returned by the 13-column join:", len(files[0].merge(files[1], on=C.IDENTITY_COLS)))
 print("ids covering >2 rows (identical identity attributes -> grouped together, conservative):",
       int((df.student_id.value_counts() > 2).sum()))
 """),
@@ -137,7 +144,7 @@ print(f"{len(z)} records with G3=0 | mean G1 {z.G1.mean():.1f} | G2=0: {(z.G2==0
 md("""
 **Interpretation.** Students with G3 = 0 had a normal first-period grade (mean G1 = 7.4) and **100% of them have zero
 recorded absences**, compared with about a third of other students. Grades do not drop gradually to 0 and absences stop
-being recorded, which points to students who **dropped out or did not sit the final exam**. They are real outcomes
+being recorded, which could reflect missed assessments, although the dataset has no verified reason. They are real outcomes
 (they did fail), so we **keep them** as High risk and do not treat them as errors. However, they are hard to predict from
 questionnaire data, and they appear again in the error analysis.
 """),
@@ -208,7 +215,7 @@ md("""
 **Interpretation.** Absences are heavily right-skewed (median 2, max 75, 54 IQR outliers). The outliers are plausible
 (a chronically absent student), so we **keep them and apply `log1p`** instead of deleting or capping them. The
 relationship is **non-monotonic**: students with 0 absences pass *less* often than those with a few, because the
-dropouts from Fig 3 sit in the 0 band, while more than 10 absences again goes with lower pass rates. A linear model
+zero-grade records from Fig 3 sit in the 0 band, while more than 10 absences again goes with lower pass rates. A linear model
 cannot capture this U-shape, which favours tree ensembles.
 """),
 md("### Fig 8 - Social life and alcohol"),
@@ -286,7 +293,7 @@ save(fig, "fig12_grade_progression"); plt.show()
 print("Pearson r: G1-G3", round(df.G1.corr(df.G3), 3), " G2-G3", round(df.G2.corr(df.G3), 3))
 """),
 md("""
-**Interpretation.** Final grades follow the period grades closely (r = 0.81 for G1, 0.91 for G2) apart from the dropout
+**Interpretation.** Final grades follow the period grades closely (r = 0.81 for G1, 0.91 for G2) apart from the zero-grade
 points at G3 = 0. Mid-year prediction is therefore much easier, but grades are only known later in the year. This
 confirms the design decision of two models: an *early-warning* model without G1/G2, and a *mid-year* model that adds
 them.
@@ -308,11 +315,11 @@ for combinations of behaviours.
 """),
 md("""
 ## 4. EDA summary
-1. **No missing values or exact duplicates**, but 382 students appear in both subjects, so splits must be grouped by student.
+1. **No missing values or exact duplicates**, but 366 profile keys appear in both subjects, so splits must be grouped by profile key.
 2. **Moderate class imbalance** (High risk 22%), so we use macro-F1, High-risk recall and class weights.
 3. **G1/G2 dominate prediction**, so we build two scenarios (early warning without grades, mid-year with grades).
 4. Strongest early signals: **failures, higher-education plans, parental education, study time, alcohol, school/subject**.
-5. **Zero grades are probably dropouts** (all have 0 recorded absences). They are kept, but they limit predictability.
+5. **Zero grades have no verified cause** (all have 0 recorded absences). They are kept, but they limit predictability.
 6. **Absences are skewed and non-monotonic**, so we use a log transform and tree models.
 7. **schoolsup is a selection effect**, which must be respected when interpreting importance and what-if results.
 """),

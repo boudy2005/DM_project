@@ -17,7 +17,7 @@
    Without it, the assistant uses its grounded (deterministic) engine, which needs no key.
 6. Click **Deploy**. The first build takes a few minutes.
 7. Paste the public URL into `README.md` and `docs/project_info.json`, then run
-   `python scripts/build_report.py && python scripts/build_slides.py` and push again.
+   `python scripts/build_report.py` and push again.
 
 ### Before the discussion
 * Open the app 10-15 minutes early: free Streamlit apps sleep after inactivity and need about 30 s to wake up.

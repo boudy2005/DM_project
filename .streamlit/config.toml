@@ -1,6 +1,29 @@
 [theme]
-primaryColor = "#2b59c3"
 base = "light"
+primaryColor = "#563D95"
+backgroundColor = "#F7F5FB"
+secondaryBackgroundColor = "#F0ECF8"
+textColor = "#211B36"
+borderColor = "#E3DDEF"
+linkColor = "#503782"
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap, Segoe UI, sans-serif"
+baseFontSize = 15
+baseRadius = "10px"
+buttonRadius = "9px"
+showWidgetBorder = true
+headingFontSizes = ["2rem", "1.45rem", "1.12rem"]
+headingFontWeights = [700, 650, 650]
+dataframeHeaderBackgroundColor = "#F0ECF8"
+chartCategoricalColors = ["#6246A4", "#3F8185", "#8B4FB8", "#B4621F", "#4C6287", "#A23E72"]
+chartSequentialColors = ["#EAF1FB", "#D2E1F7", "#B5CDF2", "#94B5EB", "#739CE2", "#5484D8", "#3A6DC8", "#2A57A8", "#1D4286", "#112E63"]
+
+[theme.sidebar]
+primaryColor = "#F1C36C"
+backgroundColor = "#241B3A"
+secondaryBackgroundColor = "#362849"
+textColor = "#EEE8F8"
+borderColor = "#473659"
+linkColor = "#F6D898"
 
 [server]
 maxUploadSize = 5
