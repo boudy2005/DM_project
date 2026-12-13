@@ -12,7 +12,8 @@ behaviour groups**, explains every prediction, and is deployed as an interactive
 | 💻 **Code** | [github.com/boudy2005/DM_project](https://github.com/boudy2005/DM_project) |
 | 📄 **Submission report** | [Project report (PDF)](submission/Project_Report.pdf) |
 | 📊 **Submission slides** | [Presentation with speaker notes (PowerPoint)](submission/Student_Lens_Presentation.pptx) |
-| 📦 **Final submission** | [Download Student Lens (ZIP)](submission/AIE323_Topic3_Student_Lens_Final.zip) |
+| 📦 **Complete submission** | [Download the project, report, slides and demo (ZIP)](submission/AIE323_Topic3_Student_Lens_Final.zip) |
+| 🎬 **Recorded demo** | [Download the silent walkthrough (MP4, 4:02)](submission/AIE323_Student_Lens_Demo_Final.mp4) |
 | 📓 **Notebooks** | [`notebooks/`](notebooks/) (executed, with outputs) |
 | 📘 **Team rehearsal** | [Individual discussion study guide](docs/TEAM_STUDY_GUIDE.md) |
 
