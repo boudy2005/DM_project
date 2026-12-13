@@ -10,8 +10,9 @@ behaviour groups**, explains every prediction, and is deployed as an interactive
 |---|---|
 | 🌐 **Live app** | [student-risk-aie323.streamlit.app](https://student-risk-aie323.streamlit.app/) |
 | 💻 **Code** | [github.com/boudy2005/DM_project](https://github.com/boudy2005/DM_project) |
-| 📄 **Report** | [`reports/Project_Report.pdf`](reports/Project_Report.pdf) |
-| 📊 **Slides** | [`reports/Project_Presentation.pptx`](reports/Project_Presentation.pptx) |
+| 📄 **Submission report** | [Project report (PDF)](submission/Project_Report.pdf) |
+| 📊 **Submission slides** | [Presentation with speaker notes (PowerPoint)](submission/Student_Lens_Presentation.pptx) |
+| 📦 **Complete submission archive** | [Student Lens (ZIP)](submission/AIE323_Topic3_Student_Lens.zip) |
 | 📓 **Notebooks** | [`notebooks/`](notebooks/) (executed, with outputs) |
 
 > ⚠️ Risk estimates are statistical predictions from 1,044 historical records. They are **not definitive judgments**
@@ -28,7 +29,7 @@ The 209-row sample built into the batch page is the held-out test set, so use it
 3. Under **Guided scenarios**, try A and C without grades, then E with grades. Compare the outputs and explain the limits of causal interpretation.
 4. Open **AI assistant** with its offline engine. Ask for overall High risk, exactly two prior failures and the best model. Expand the evidence and run the verification panel.
 
-See the [timed video transcript](docs/DEMO_SCRIPT.md), [speaker notes](reports/Project_Presentation.pptx) and [PDF slides](reports/Project_Presentation.pdf). The MP4 is supplied separately. The public report and slides omit university IDs.
+Use the [timed demo script](docs/DEMO_SCRIPT.md) and the [presentation with speaker notes](submission/Student_Lens_Presentation.pptx) to rehearse.
 
 ## Results at a glance
 
