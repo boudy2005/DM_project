@@ -12,8 +12,9 @@ behaviour groups**, explains every prediction, and is deployed as an interactive
 | 💻 **Code** | [github.com/boudy2005/DM_project](https://github.com/boudy2005/DM_project) |
 | 📄 **Submission report** | [Project report (PDF)](submission/Project_Report.pdf) |
 | 📊 **Submission slides** | [Presentation with speaker notes (PowerPoint)](submission/Student_Lens_Presentation.pptx) |
-| 📦 **Complete submission archive** | [Student Lens (ZIP)](submission/AIE323_Topic3_Student_Lens.zip) |
+| 📦 **Original submission archive** | [Student Lens (ZIP)](submission/AIE323_Topic3_Student_Lens.zip) |
 | 📓 **Notebooks** | [`notebooks/`](notebooks/) (executed, with outputs) |
+| 📘 **Team rehearsal** | [Individual discussion study guide](docs/TEAM_STUDY_GUIDE.md) |
 
 > ⚠️ Risk estimates are statistical predictions from 1,044 historical records. They are **not definitive judgments**
 > about any student and do not establish causes.
@@ -53,7 +54,7 @@ Use the [timed demo script](docs/DEMO_SCRIPT.md) and the [presentation with spea
 | **Algorithms & implementation (6)** | `notebooks/03_…`: baseline + **6 classifiers**, baseline + **3 regressors**, two scenarios; `notebooks/04_…`: **K-Means + Ward hierarchical** clustering. Code: `studentrisk/modeling.py`, `clustering.py`, `train.py` |
 | **Evaluation, tuning & interpretation (4)** | `notebooks/03_…`: grouped **GridSearchCV** for 4 models × 2 modes, multi-metric test evaluation, confusion matrices, ROC/PR, **threshold analysis**, **error analysis**, **permutation importance**, **local explanations**; `notebooks/04_…` §5: **8 evidence-based insights** |
 | **Deployment (6)** | `streamlit_app.py` + `app_pages/`: manual entry, **CSV batch scoring**, real models, interactive charts, explanations, **input validation**, ethics disclaimer. Tests: `tests/test_app.py` |
-| **Limitations & future work (2)** | `notebooks/04_…` §6, report pp. 11-12 and slide 15. The report develops three priorities from six notebook proposals, with a rationale, implementation and evaluation metric |
+| **Limitations & future work (2)** | `notebooks/04_…` §6, report §9 and slide 15. The report ranks six proposals and gives a rationale, implementation plan and evaluation metric for each of the first three |
 | **Report, repo & docs (1)** | this README, `requirements.txt`, `.env.example`, `reports/Project_Report.pdf`, `docs/` |
 | **Individual understanding (3)** | `docs/TEAM_STUDY_GUIDE.md` (likely questions with answers), `docs/DEMO_SCRIPT.md` (3-5 min video) |
 | **Bonus 1: AI assistant (1.5)** | `studentrisk/assistant.py`, page *AI assistant*; **verified 21/21 facts across 9 questions** (`notebooks/05_…`, *Verify* tab, `tests/test_bonus.py`) |

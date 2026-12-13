@@ -79,14 +79,11 @@ def shares():
 
 # ------------------------------------------------------------- 1 and 2
 page(section(1, 'Finding students at risk early'),
-     row(p('We asked how well schools could identify students who may need support before final grades arrive. The early '
-           'model uses information such as study habits, past failures and absences. The second model adds the period '
-           'grades, G1 and G2. The absence total has no recorded cutoff, so the early result cannot establish what '
-           'would be known on the first day of school.')
-         + p('For each version we built one model that predicts the risk category and another that predicts the final '
-             'grade. We also grouped students by behaviour with clustering, and put the models in a web application with '
-             'a small question-answering assistant and a what-if tool.')
-         + p('Figure 1 shows the path from the two data files to the models.')),
+     row(p('We tested how early schools could identify students who may need support. The first setting uses study habits, '
+           'past failures and other background information. The second adds G1 and G2. The attendance total has no cutoff '
+           'date, so the early results do not represent the first day of school.')
+         + p('Each setting has a risk classifier and a final-grade regressor. The app also shows behaviour groups, '
+             'compares what-if scenarios and answers questions about the data.')),
      row(charts.pipeline(), caption('Figure', 'From the two course files to the saved models')),
      section(2, 'The data and what we predict'),
      row(p('We used the Student Performance dataset from the UCI Machine Learning Repository (Cortez and Silva, 2008). '
@@ -397,21 +394,21 @@ limits = [
 page(section(9, 'Limitations and future work'),
      row(sub('9.1 Limitations')),
      '<ul>' + ''.join(f'<li><b>{title}.</b> {body}</li>' for title, body in limits) + '</ul>',
-     row(sub('9.2 Planned improvements')),
-     row(table([['Improvement', 'Why it is needed', 'How we would do it', 'How we would measure it'],
-                ['Calibrate the probabilities and choose a threshold',
+     row(sub('9.2 Planned improvements in priority order')),
+     row(table([['Priority and improvement', 'Why it is needed', 'How we would do it', 'How we would measure it'],
+                ['1. Calibrate probabilities and choose a threshold',
                  'The model without grades misses 21 of 46 failing students.',
                  'Fit a calibrator on grouped out-of-fold scores, then pick the threshold from the cost of a miss and of a '
                  'false alarm.', 'Brier score, recall and precision on new data.'],
-                ['Use attendance up to a fixed date', 'The current total may use future information.',
+                ['2. Use attendance up to a fixed date', 'The current total may use future information.',
                  'First repeat cross-validation without absences. Then collect only the first four weeks of attendance.',
                  'Change in macro-F1 and High-risk recall.'],
-                ['Test on other schools and years', 'Two schools cannot show that the model transfers.',
+                ['3. Test on other schools and years', 'Two schools cannot show that the model transfers.',
                  'Train on one school and test on the other, then test on a later year.',
                  'Drop in macro-F1, and recall by sex and address with group sizes.']], widths=(22, 22, 34, 22)),
-         caption('Table', 'Improvements')),
-     row(p('We would also keep personal data to a minimum, limit access to authorised staff and give students a way to '
-           'question a flag before this was used in a real school.')))
+         caption('Table', 'Top three improvements', 'Ordered by expected impact and feasibility (Notebook 04).')),
+     row(p('Notebook 04 ranks the remaining work as 4. ordinal models, 5. richer explanations and '
+           '6. deployment safeguards. Before school use, minimise data collection, limit access and allow appeals.')))
 
 references = [
     'P. Cortez and A. Silva (2008). Using data mining to predict secondary school student performance. Proceedings of 5th '

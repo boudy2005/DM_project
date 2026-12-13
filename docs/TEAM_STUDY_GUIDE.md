@@ -72,4 +72,4 @@ Everyone should be ready to run the whole demo and answer questions about every 
 - *Does it need an API key?* No. The grounded engine works offline; Claude is optional and falls back on errors.
 - *What do the what-if scenarios show?* History dominates the early model (scenario A); absences alone change little (B); support shows the selection effect (C); a social-life change moves the student to a different cluster (D); a G2 drop flips the student to High risk (E). None of these are causal claims.
 
-**Limitations & future work**: be ready to name 3 limitations and 3 improvements, each with *why / how / metric* (report p. 9).
+**Limitations & future work**: be ready to name three limitations and explain the top three improvements in priority order. For each, explain why it matters, how to implement it and which metric would show an improvement ([report](../submission/Project_Report.pdf), section 9).

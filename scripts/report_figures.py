@@ -75,7 +75,7 @@ def pipeline():
               arrow(x[1] + wide, centre, x[2] - 0.3, centre),
               arrow(x[2] + wide, centre - 4, x[3] - 0.3, mid_top), arrow(x[2] + wide, centre + 4, x[3] - 0.3, mid_bottom),
               arrow(x[3] + wide, mid_top, x[4] - 0.3, mid_top), arrow(x[3] + wide, mid_bottom, x[4] - 0.3, mid_bottom)]
-    return f'<svg width="176mm" height="{bottom + high + 3}mm" viewBox="-2 0 180 {bottom + high + 3}" xmlns="http://www.w3.org/2000/svg">{"".join(parts)}</svg>'
+    return f'<svg class="pipeline-diagram" width="176mm" height="{bottom + high + 3}mm" viewBox="-2 0 180 {bottom + high + 3}" xmlns="http://www.w3.org/2000/svg">{"".join(parts)}</svg>'
 
 
 def grades(width=160):
